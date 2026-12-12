@@ -8,3 +8,9 @@ h1{
 .user{
     font-style: italic;
 }
+
+.error{
+    color: #b00020;
+    font-weight: 600;
+    margin: 8px 0;
+}

@@ -4,15 +4,34 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EDIT POST</title>
+    <link rel="stylesheet" href="/style.css">
 </head>
 <body>
     <h2>Edit ur post</h2>
     <p>post id : <%= post.id %></p>
     <p>post username : <%= post.username %></p>
-    <form method="post" action="/posts/<%= post.id %>">
-        <textarea name="content"><%= post.content %></textarea>
+    <% if (error) { %>
+        <p class="error" role="alert"><%= error %></p>
+    <% } %>
+    <form method="post" action="/posts/<%= post.id %>" id="edit-post-form">
+        <textarea name="content" required><%= post.content %></textarea>
 
         <button type="submit">Update Post</button>
     </form>
+    <p class="error" id="client-error" role="alert" hidden></p>
+    <script>
+        document.getElementById("edit-post-form").addEventListener("submit", function (event) {
+            const content = this.content.value.trim();
+            const errorEl = document.getElementById("client-error");
+
+            if (!content) {
+                event.preventDefault();
+                errorEl.textContent = "Post content cannot be empty.";
+                errorEl.hidden = false;
+                return;
+            }
+            errorEl.hidden = true;
+        });
+    </script>
 </body>
 </html>

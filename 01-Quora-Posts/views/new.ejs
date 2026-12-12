@@ -7,14 +7,39 @@
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-    <form method="post" action="/posts">
+    <% if (error) { %>
+        <p class="error" role="alert"><%= error %></p>
+    <% } %>
+    <form method="post" action="/posts" id="create-post-form">
         <h2>Username</h2>
-        <input type="text" name="username" placeholder="enter name">
+        <input type="text" name="username" placeholder="enter name" value="<%= username || '' %>" required>
         <h2>Content</h2>
-        <textarea name="content" placeholder="enter ur content"></textarea>
+        <textarea name="content" placeholder="enter ur content" required><%= content || '' %></textarea>
         <br>
-        <button>Submit post</button>
+        <button type="submit">Submit post</button>
     </form>
+    <p class="error" id="client-error" role="alert" hidden></p>
+    <script>
+        document.getElementById("create-post-form").addEventListener("submit", function (event) {
+            const username = this.username.value.trim();
+            const content = this.content.value.trim();
+            const errorEl = document.getElementById("client-error");
+
+            if (!username) {
+                event.preventDefault();
+                errorEl.textContent = "Username cannot be empty.";
+                errorEl.hidden = false;
+                return;
+            }
+            if (!content) {
+                event.preventDefault();
+                errorEl.textContent = "Post content cannot be empty.";
+                errorEl.hidden = false;
+                return;
+            }
+            errorEl.hidden = true;
+        });
+    </script>
     
 </body>
 </html>

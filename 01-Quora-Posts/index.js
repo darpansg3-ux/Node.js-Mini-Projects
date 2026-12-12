@@ -1,7 +1,7 @@
 
 const express = require("express");
 const app = express();
-const port = 8080;
+const port = process.env.PORT || 8080;
 const path = require("path");
 const crypto = require("crypto");
 const methodOverride = require("method-override");
@@ -32,6 +32,36 @@ let posts = [
     }
 ];
 
+function validatePostInput({ username, content }, { requireUsername = true } = {}) {
+    const trimmedUsername = typeof username === "string" ? username.trim() : "";
+    const trimmedContent = typeof content === "string" ? content.trim() : "";
+
+    if (requireUsername && !trimmedUsername) {
+        return {
+            isValid: false,
+            error: "Username cannot be empty.",
+            username: trimmedUsername,
+            content: trimmedContent
+        };
+    }
+
+    if (!trimmedContent) {
+        return {
+            isValid: false,
+            error: "Post content cannot be empty.",
+            username: trimmedUsername,
+            content: trimmedContent
+        };
+    }
+
+    return {
+        isValid: true,
+        error: null,
+        username: trimmedUsername,
+        content: trimmedContent
+    };
+}
+
 // Display all posts
 app.get("/posts", (req, res) => {
     res.render("index.ejs", { posts });
@@ -39,20 +69,28 @@ app.get("/posts", (req, res) => {
 
 // Show create post form
 app.get("/posts/new", (req, res) => {
-    res.render("new.ejs", { posts });
+    res.render("new.ejs", { error: null, username: "", content: "" });
 });
 
 // Create a new post
 app.post("/posts", (req, res) => {
-    let { username, content } = req.body;
+    const validation = validatePostInput(req.body, { requireUsername: true });
 
-    if (!username || !content) {
-        return res.status(400).send("Username and content cannot be empty");
+    if (!validation.isValid) {
+        return res.status(400).render("new.ejs", {
+            error: validation.error,
+            username: validation.username,
+            content: validation.content
+        });
     }
 
     let id = crypto.randomUUID();
 
-    posts.push({ id, username, content });
+    posts.push({
+        id,
+        username: validation.username,
+        content: validation.content
+    });
 
     res.redirect("/posts");
 });
@@ -67,18 +105,12 @@ app.get("/posts/:id/edit", (req, res) => {
         return res.status(404).send("Post not found");
     }
 
-    res.render("edit.ejs", { post });
+    res.render("edit.ejs", { post, error: null });
 });
 
 // Update post
 app.post("/posts/:id", (req, res) => {
     let { id } = req.params;
-
-    let newContent = req.body.content;
-
-    if (!newContent) {
-        return res.status(400).send("Content cannot be empty");
-    }
 
     let post = posts.find((p) => p.id === id);
 
@@ -86,7 +118,19 @@ app.post("/posts/:id", (req, res) => {
         return res.status(404).send("Post not found");
     }
 
-    post.content = newContent;
+    const validation = validatePostInput(
+        { content: req.body.content },
+        { requireUsername: false }
+    );
+
+    if (!validation.isValid) {
+        return res.status(400).render("edit.ejs", {
+            post: { ...post, content: validation.content },
+            error: validation.error
+        });
+    }
+
+    post.content = validation.content;
 
     res.redirect("/posts");
 });
